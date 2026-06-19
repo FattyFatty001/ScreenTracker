@@ -30,12 +30,19 @@ public sealed class AutoUpdater : IDisposable
         _nextCheckAt = DateTime.Now.AddSeconds(30);
         _timer = new Timer(CheckForUpdates, null, TimeSpan.FromSeconds(30), _interval);
 
+        // Read the currently-installed version from Velopack metadata.
+        // The source URL is only used for metadata lookup — not for update
+        // checks — so we use the configured repo (or skip if not set).
         try
         {
-            var src = new GithubSource("https://github.com/placeholder/placeholder", null, false);
-            var mgr = new UpdateManager(src);
-            if (mgr.IsInstalled)
-                CurrentVersion = mgr.CurrentVersion?.ToString();
+            if (!string.IsNullOrWhiteSpace(_settings.GitHubRepo))
+            {
+                var src = new GithubSource(
+                    $"https://github.com/{_settings.GitHubRepo}", null, false);
+                var mgr = new UpdateManager(src);
+                if (mgr.IsInstalled)
+                    CurrentVersion = mgr.CurrentVersion?.ToString();
+            }
         }
         catch { /* not installed / dev run */ }
     }
