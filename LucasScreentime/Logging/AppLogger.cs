@@ -19,7 +19,7 @@ public static class AppLogger
 
     public static void Log(string message)
     {
-        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {message}";
+        var line = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC | {message}";
         lock (_lock)
         {
             try

@@ -36,28 +36,39 @@ public sealed class DailyReportJob : IDisposable
 
             var nowLocal = DateTime.Now;
             var now = nowLocal.TimeOfDay;
-
-            // Only send during the notification window
-            if (now < _settings.NotifyStart || now > _settings.NotifyEnd) return;
+            bool inWindow = now >= _settings.NotifyStart && now <= _settings.NotifyEnd;
+            bool pastWindow = now > _settings.NotifyEnd;
 
             // 1. Send today's notification if not yet sent
             if (!_repo.HasSentNotificationToday())
             {
-                await SendReportForDate(nowLocal, nowLocal);
-                _repo.MarkNotificationSent();
-                AppLogger.Log($"Daily report sent: {nowLocal:yyyy-MM-dd}");
-                return;
+                // Send during the configured window, or as a late fallback after it ends.
+                // This guarantees delivery on the same day even if the PC was
+                // locked / asleep during the window.
+                if (inWindow || pastWindow)
+                {
+                    await SendReportForDate(nowLocal, nowLocal);
+                    _repo.MarkNotificationSent();
+                    string lateTag = pastWindow ? " (late)" : "";
+                    AppLogger.Log($"Daily report sent: {nowLocal:yyyy-MM-dd}{lateTag}");
+                    return;
+                }
+                // Still before the window — wait for the window (or late fallback)
             }
 
-            // 2. Send catch-up notifications for any missed days
+            // 2. Send catch-up notifications for any missed days.
+            //    These fire at ANY time of day — no window restriction.
             var missedDates = _repo.GetMissedNotificationDates();
-            foreach (var dateStr in missedDates)
+            if (missedDates.Count > 0)
             {
+                // Send oldest first so parents see a chronological catch-up
+                var dateStr = missedDates[0];
                 var date = DateTime.ParseExact(dateStr, "yyyy-MM-dd", null);
                 await SendReportForDate(date, nowLocal);
                 _repo.MarkNotificationSentForDate(dateStr);
                 AppLogger.Log($"Catch-up report sent for {dateStr}");
-                return; // Only send one per tick to avoid flooding
+                // One per tick avoids flooding; remaining missed dates
+                // will be picked up on subsequent timer ticks (1 min apart).
             }
         }
         catch (Exception ex)
