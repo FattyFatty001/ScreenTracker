@@ -32,6 +32,17 @@ public class ScreentimeRepository
             );
             """;
         cmd.ExecuteNonQuery();
+
+        // heartbeat_utc arrived after the first releases, so databases created
+        // by older versions need the column added.
+        using var check = conn.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('sessions') WHERE name = 'heartbeat_utc'";
+        if ((long)check.ExecuteScalar()! == 0)
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE sessions ADD COLUMN heartbeat_utc TEXT";
+            alter.ExecuteNonQuery();
+        }
     }
 
     private SqliteConnection OpenConnection()
@@ -45,9 +56,24 @@ public class ScreentimeRepository
     {
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "INSERT INTO sessions (start_utc) VALUES ($start); SELECT last_insert_rowid();";
+        cmd.CommandText = "INSERT INTO sessions (start_utc, heartbeat_utc) VALUES ($start, $start); SELECT last_insert_rowid();";
         cmd.Parameters.AddWithValue("$start", startUtc.ToString("O"));
         return (long)cmd.ExecuteScalar()!;
+    }
+
+    /// <summary>
+    /// Records that an open session was still running at <paramref name="nowUtc"/>.
+    /// If the app never gets to close it (crash, power loss, forced shutdown),
+    /// this is where the session is taken to have ended.
+    /// </summary>
+    public void Heartbeat(long sessionId, DateTime nowUtc)
+    {
+        using var conn = OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE sessions SET heartbeat_utc = $now WHERE id = $id AND end_utc IS NULL";
+        cmd.Parameters.AddWithValue("$now", nowUtc.ToString("O"));
+        cmd.Parameters.AddWithValue("$id", sessionId);
+        cmd.ExecuteNonQuery();
     }
 
     public void EndSession(long sessionId, DateTime endUtc)
@@ -71,8 +97,9 @@ public class ScreentimeRepository
     }
 
     /// <summary>
-    /// Caps orphaned sessions from before today at midnight, and closes any
-    /// remaining open sessions at <paramref name="nowUtc"/>.
+    /// Closes orphaned sessions at their last heartbeat. Sessions without one
+    /// (left open by a version that predates heartbeats) are capped at midnight
+    /// if they started before today, otherwise closed at <paramref name="nowUtc"/>.
     /// Call this on app startup AND when the first session of a new day begins.
     /// </summary>
     public void CloseOrphanedSessionsBeforeToday(DateTime nowUtc)
@@ -80,6 +107,17 @@ public class ScreentimeRepository
         var todayStartUtc = DateTime.Now.Date.ToUniversalTime();
 
         using var conn = OpenConnection();
+
+        // 0. Orphaned sessions with a heartbeat → they ended when the heartbeat stopped
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = @"
+                UPDATE sessions
+                   SET end_utc = heartbeat_utc
+                 WHERE end_utc IS NULL
+                   AND heartbeat_utc IS NOT NULL";
+            cmd.ExecuteNonQuery();
+        }
 
         // 1. Orphaned sessions that started before today → cap end_utc at midnight today
         using (var cmd = conn.CreateCommand())

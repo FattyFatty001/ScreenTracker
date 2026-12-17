@@ -19,7 +19,7 @@ public static class AppLogger
 
     public static void Log(string message)
     {
-        var line = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC | {message}";
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {message}";
         lock (_lock)
         {
             try
@@ -29,6 +29,22 @@ public static class AppLogger
                 CleanOldLogs();
             }
             catch { }
+        }
+    }
+
+    /// <summary>
+    /// Reads a whole log file into memory without holding it open, so readers
+    /// (email attachments, uploads) can never block the next <see cref="Log"/> call.
+    /// </summary>
+    public static byte[] ReadAllBytesShared(string path)
+    {
+        lock (_lock)
+        {
+            using var stream = new FileStream(
+                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
         }
     }
 

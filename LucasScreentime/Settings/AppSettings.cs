@@ -22,8 +22,21 @@ public class AppSettings
     public int UpdateCheckIntervalMinutes { get; set; } = 15;
     public string GitHubRepo { get; set; } = "FattyFatty001/ScreenTracker";
     public string GitHubPatEncrypted { get; set; } = "";
+    /// <summary>
+    /// Optional separate repo for uploaded logs. The update repo has to stay
+    /// public for the updater, so this lets the activity logs live somewhere private.
+    /// </summary>
+    public string LogGitHubRepo { get; set; } = "";
     public int LogUploadIntervalMinutes { get; set; } = 30;
     public bool IsConfigured { get; set; } = false;
+
+    /// <summary>Set when the settings file existed but could not be read.</summary>
+    [JsonIgnore]
+    public string? LoadError { get; private set; }
+
+    [JsonIgnore]
+    public string EffectiveLogRepo =>
+        string.IsNullOrWhiteSpace(LogGitHubRepo) ? GitHubRepo : LogGitHubRepo.Trim();
 
     [JsonIgnore]
     public string GitHubPat
@@ -97,7 +110,11 @@ public class AppSettings
                 return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // Falling back to defaults stops the daily email, so it must not be silent.
+            return new AppSettings { LoadError = ex.Message };
+        }
         return new AppSettings();
     }
 

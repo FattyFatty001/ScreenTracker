@@ -14,6 +14,7 @@ public sealed class AutoUpdater : IDisposable
     private DateTime? _nextCheckAt;
 
     public event Action<Exception>? OnError;
+    public event Action? OnSuccess;
 
     public int? MinutesUntilNextCheck => _nextCheckAt is null ? null
         : (int)Math.Max(0, Math.Ceiling((_nextCheckAt.Value - DateTime.Now).TotalMinutes));
@@ -21,6 +22,9 @@ public sealed class AutoUpdater : IDisposable
     public DateTime? LastCheckAt { get; private set; }
     public string? LastCheckError { get; private set; }
     public string? CurrentVersion { get; private set; }
+
+    /// <summary>True when running from a Velopack install rather than a dev build.</summary>
+    public bool IsInstalled { get; private set; }
 
     public AutoUpdater(AppSettings settings) => _settings = settings;
 
@@ -30,19 +34,18 @@ public sealed class AutoUpdater : IDisposable
         _nextCheckAt = DateTime.Now.AddSeconds(30);
         _timer = new Timer(CheckForUpdates, null, TimeSpan.FromSeconds(30), _interval);
 
-        // Read the currently-installed version from Velopack metadata.
-        // The source URL is only used for metadata lookup — not for update
-        // checks — so we use the configured repo (or skip if not set).
+        // Read install state from local Velopack metadata. Nothing is fetched
+        // here, so the URL only has to be well-formed — a blank repo setting
+        // must not make an installed copy look like a dev build.
         try
         {
-            if (!string.IsNullOrWhiteSpace(_settings.GitHubRepo))
-            {
-                var src = new GithubSource(
-                    $"https://github.com/{_settings.GitHubRepo}", null, false);
-                var mgr = new UpdateManager(src);
-                if (mgr.IsInstalled)
-                    CurrentVersion = mgr.CurrentVersion?.ToString();
-            }
+            var repo = string.IsNullOrWhiteSpace(_settings.GitHubRepo)
+                ? "placeholder/placeholder"
+                : _settings.GitHubRepo;
+            var mgr = new UpdateManager(new GithubSource($"https://github.com/{repo}", null, false));
+            IsInstalled = mgr.IsInstalled;
+            if (IsInstalled)
+                CurrentVersion = mgr.CurrentVersion?.ToString();
         }
         catch { /* not installed / dev run */ }
     }
@@ -76,9 +79,12 @@ public sealed class AutoUpdater : IDisposable
         try
         {
             await CheckNowAsync();
+            OnSuccess?.Invoke();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
+            // No exception filter: this is an async void timer callback, so anything
+            // that escapes (an HTTP timeout surfaces as a cancellation) ends the process.
             LastCheckAt = DateTime.Now;
             LastCheckError = ex.Message;
             AppLogger.Log($"Update check failed: {ex.Message}");

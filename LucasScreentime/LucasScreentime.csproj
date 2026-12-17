@@ -29,7 +29,8 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.*" />
     <PackageReference Include="MailKit" Version="4.*" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.*" />
-    <PackageReference Include="Velopack" Version="*" />
+    <!-- Pinned: must match the vpk CLI version in .github/workflows/release.yml -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
 </Project>

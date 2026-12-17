@@ -115,6 +115,9 @@
             <Label Content="GitHub PAT (for log uploads)"/>
             <PasswordBox x:Name="PbGitHubPat"/>
 
+            <Label Content="Log Repo (owner/repo, optional — blank uploads to the repo above)"/>
+            <TextBox x:Name="TxtLogRepo"/>
+
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
                 <Button x:Name="BtnCheckUpdate" Content="Check for Updates Now" Padding="12,6"
                         Click="BtnCheckUpdate_Click"/>

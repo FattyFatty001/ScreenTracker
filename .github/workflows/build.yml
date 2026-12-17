@@ -5,8 +5,13 @@ run-name: Build 1.0.${{ github.run_number }}
 on:
   push:
     branches: [main, master]
+    # The app commits its own logs here; those must not trigger a build.
+    paths-ignore:
+      - "logs/**"
   pull_request:
     branches: [main, master]
+    paths-ignore:
+      - "logs/**"
 
 jobs:
   build:

@@ -71,6 +71,7 @@ public partial class SettingsWindow : Window
         TxtGitHubRepo.Text = _settings.GitHubRepo;
         TxtUpdateInterval.Text = _settings.UpdateCheckIntervalMinutes.ToString();
         PbGitHubPat.Password = _settings.GitHubPat;
+        TxtLogRepo.Text = _settings.LogGitHubRepo;
     }
 
     private bool SaveSettings()
@@ -86,6 +87,29 @@ public partial class SettingsWindow : Window
             return false;
         }
 
+        // Catch these here: a bad address or time would otherwise only surface
+        // as a failed (or mistimed) send that nobody is watching for.
+        var recipients = new[] { TxtParent1.Text.Trim(), TxtParent2.Text.Trim() }
+            .Where(a => a.Length > 0)
+            .ToList();
+        foreach (var address in recipients)
+        {
+            if (!MimeKit.MailboxAddress.TryParse(address, out var parsed) || !parsed.Address.Contains('@'))
+            {
+                ShowStatus($"\"{address}\" is not a valid email address.", isError: true);
+                return false;
+            }
+        }
+
+        var oneDay = TimeSpan.FromDays(1);
+        if (!TimeSpan.TryParse(TxtNotifyStart.Text.Trim(), out var notifyStart) ||
+            !TimeSpan.TryParse(TxtNotifyEnd.Text.Trim(), out var notifyEnd) ||
+            notifyStart < TimeSpan.Zero || notifyEnd >= oneDay || notifyStart >= notifyEnd)
+        {
+            ShowStatus("Notification window must be two times as HH:MM, with the start before the end.", isError: true);
+            return false;
+        }
+
         _settings.SmtpHost = TxtSmtpHost.Text.Trim();
         _settings.SmtpPort = port;
         _settings.SmtpUsername = TxtSmtpUser.Text.Trim();
@@ -93,11 +117,8 @@ public partial class SettingsWindow : Window
         if (!string.IsNullOrEmpty(PbSmtpPassword.Password))
             _settings.SmtpPassword = PbSmtpPassword.Password;
 
-        _settings.ToAddresses.Clear();
-        if (!string.IsNullOrWhiteSpace(TxtParent1.Text))
-            _settings.ToAddresses.Add(TxtParent1.Text.Trim());
-        if (!string.IsNullOrWhiteSpace(TxtParent2.Text))
-            _settings.ToAddresses.Add(TxtParent2.Text.Trim());
+        // Swap the list rather than editing it in place; the report timer may be reading it.
+        _settings.ToAddresses = recipients;
 
         _settings.NotifyWindowStart = TxtNotifyStart.Text.Trim();
         _settings.NotifyWindowEnd = TxtNotifyEnd.Text.Trim();
@@ -105,6 +126,7 @@ public partial class SettingsWindow : Window
         _settings.UpdateCheckIntervalMinutes = interval;
         if (!string.IsNullOrEmpty(PbGitHubPat.Password))
             _settings.GitHubPat = PbGitHubPat.Password;
+        _settings.LogGitHubRepo = TxtLogRepo.Text.Trim();
         _settings.IsConfigured = _settings.ToAddresses.Count > 0
             && !string.IsNullOrEmpty(_settings.SmtpUsername)
             && !string.IsNullOrEmpty(_settings.SmtpPasswordEncrypted);

@@ -51,7 +51,8 @@ Listen for `WM_POWERBROADCAST` `PBT_APMSUSPEND` → immediately stop counting.
 - All timestamps stored as **UTC** in SQLite
 - Day boundaries calculated in **local time** (`TimeZoneInfo.Local`)
 - Handles PST/PDT transitions correctly — "today" always means the local calendar day
-- Table: `sessions(id, start_utc, end_utc)` — active segments only
+- Table: `sessions(id, start_utc, end_utc, heartbeat_utc)` — active segments only
+- `heartbeat_utc` is refreshed every minute while a session is open; a session the app never got to close (crash, power loss) ends at its last heartbeat
 - Daily total = sum of all session durations for the local calendar day
 
 ---

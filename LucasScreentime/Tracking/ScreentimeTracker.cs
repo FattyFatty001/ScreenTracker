@@ -1,12 +1,17 @@
 using LucasScreentime.Logging;
 using LucasScreentime.Storage;
+using Timer = System.Threading.Timer;
 
 namespace LucasScreentime.Tracking;
 
 public sealed class ScreentimeTracker : IDisposable
 {
+    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromMinutes(1);
+
     private readonly ScreentimeRepository _repo;
     private readonly WindowsMessageSink _sink;
+    private Timer? _heartbeatTimer;
+    private bool _disposed;
 
     private bool _monitorOn = true; // assume on at startup; first off event corrects if wrong
     private bool _locked = false;
@@ -48,13 +53,32 @@ public sealed class ScreentimeTracker : IDisposable
 
         // Start tracking immediately — Windows only fires monitor state on *change*, not on startup
         lock (_lock) { UpdateTracking(); }
+
+        _heartbeatTimer = new Timer(Heartbeat, null, HeartbeatInterval, HeartbeatInterval);
+    }
+
+    private void Heartbeat(object? state)
+    {
+        try
+        {
+            lock (_lock)
+            {
+                if (_currentSessionId.HasValue)
+                    _repo.Heartbeat(_currentSessionId.Value, DateTime.UtcNow);
+            }
+        }
+        catch
+        {
+            // A missed heartbeat only widens the margin of error after a crash;
+            // it must never take down the timer thread.
+        }
     }
 
     private void OnMonitorStateChanged(int state)
     {
         lock (_lock)
         {
-            _monitorOn = state != 0; // 0=off, 1=on, 2=dimmed (treat dimmed as on)
+            _monitorOn = state == 1; // 0=off, 1=on, 2=dimmed (dimmed counts as off)
             AppLogger.Log($"Monitor: {(state == 0 ? "off" : state == 1 ? "on" : "dimmed")}");
             UpdateTracking();
         }
@@ -155,6 +179,10 @@ public sealed class ScreentimeTracker : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+
+        _heartbeatTimer?.Dispose();
         lock (_lock)
         {
             if (_currentSessionId.HasValue)
