@@ -4,3 +4,15 @@
 2026-12-20 08:12:18 | New day boundary — reset counters
 2026-12-20 08:12:18 | Timer START | Session #702 | UTC: 2026-12-20T15:12:18.3344064Z
 2026-12-20 08:12:18 | Screen unlocked
+2026-12-20 10:14:35 | Screen locked
+2026-12-20 10:14:35 | Timer END   | Session #702 | Reason: locked | Today: 2:02
+2026-12-20 10:14:35 | Screen locked
+2026-12-20 10:14:35 | Monitor: off
+2026-12-20 14:13:38 | Monitor: on
+2026-12-20 14:13:43 | Screen unlocked
+2026-12-20 14:13:43 | Timer START | Session #703 | UTC: 2026-12-20T21:13:43.9787894Z
+2026-12-20 14:13:43 | Screen unlocked
+2026-12-20 14:32:30 | Screen locked
+2026-12-20 14:32:30 | Timer END   | Session #703 | Reason: locked | Today: 2:21
+2026-12-20 14:32:30 | Monitor: off
+2026-12-20 14:32:30 | Screen locked
