@@ -20,3 +20,15 @@
 2026-12-22 19:00:40 | Screen unlocked
 2026-12-22 19:00:40 | Timer START | Session #711 | UTC: 2026-12-23T02:00:40.0438232Z
 2026-12-22 19:00:40 | Screen unlocked
+2026-12-22 19:15:57 | Screen locked
+2026-12-22 19:15:57 | Timer END   | Session #711 | Reason: locked | Today: 2:33
+2026-12-22 19:15:57 | Screen locked
+2026-12-22 19:15:57 | Monitor: off
+2026-12-22 20:03:39 | Monitor: on
+2026-12-22 20:03:47 | Screen unlocked
+2026-12-22 20:03:47 | Timer START | Session #712 | UTC: 2026-12-23T03:03:47.5545669Z
+2026-12-22 20:03:47 | Screen unlocked
+2026-12-22 20:22:06 | Screen locked
+2026-12-22 20:22:06 | Timer END   | Session #712 | Reason: locked | Today: 2:52
+2026-12-22 20:22:06 | Monitor: off
+2026-12-22 20:22:06 | Screen locked
