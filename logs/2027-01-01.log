@@ -11,3 +11,19 @@
 2027-01-01 11:27:48 | Screen unlocked
 2027-01-01 11:27:48 | Timer START | Session #739 | UTC: 2027-01-01T19:27:48.4634365Z
 2027-01-01 11:27:48 | Screen unlocked
+2027-01-01 11:58:12 | Screen locked
+2027-01-01 11:58:12 | Timer END   | Session #739 | Reason: locked | Today: 1:58
+2027-01-01 11:58:12 | Screen locked
+2027-01-01 11:58:12 | Monitor: off
+2027-01-01 12:39:20 | Monitor: on
+2027-01-01 12:39:32 | Screen unlocked
+2027-01-01 12:39:32 | Timer START | Session #740 | UTC: 2027-01-01T20:39:32.0280746Z
+2027-01-01 12:39:32 | Screen unlocked
+2027-01-01 12:39:45 | Screen locked
+2027-01-01 12:39:45 | Timer END   | Session #740 | Reason: locked | Today: 2:10
+2027-01-01 12:39:45 | Screen locked
+2027-01-01 12:39:45 | Monitor: off
+2027-01-01 12:46:03 | Monitor: on
+2027-01-01 12:47:03 | Screen unlocked
+2027-01-01 12:47:03 | Timer START | Session #741 | UTC: 2027-01-01T20:47:03.2655493Z
+2027-01-01 12:47:03 | Screen unlocked
