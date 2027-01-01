@@ -3,3 +3,11 @@
 2027-01-01 08:54:38 | New day boundary — reset counters
 2027-01-01 08:54:38 | Timer START | Session #738 | UTC: 2027-01-01T16:54:38.0501346Z
 2027-01-01 08:54:38 | Screen unlocked
+2027-01-01 10:53:37 | Screen locked
+2027-01-01 10:53:37 | Timer END   | Session #738 | Reason: locked | Today: 0:58
+2027-01-01 10:53:38 | Screen locked
+2027-01-01 10:53:38 | Monitor: off
+2027-01-01 11:27:41 | Monitor: on
+2027-01-01 11:27:48 | Screen unlocked
+2027-01-01 11:27:48 | Timer START | Session #739 | UTC: 2027-01-01T19:27:48.4634365Z
+2027-01-01 11:27:48 | Screen unlocked
